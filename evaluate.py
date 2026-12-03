@@ -13,6 +13,7 @@ from mlx.utils import tree_map # imports mlx utilities
 import tokenizer # imports tokenizer.py
 from dataset import HarknDataset, BucketBatchSampler, bucket_for, collate # import dataset.py functions
 from model import MAX_TOKENS, Harkn # import model_mlx.py
+from ternary import ternarize
 
 OPEN_STRINGS = {6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64} # standard tuning
 
@@ -62,9 +63,13 @@ def main():
     p.add_argument("--tolerance-ms", type=float, default=50, help="how far off a note's timing may be")
     p.add_argument("--batch-tokens", type=int, default=8192)
     p.add_argument("--fp16", action="store_true", help="run the model in float16 (faster)")
+    p.add_argument("--ternary", action="store_true", help="the weights come from a ternary run")
     args = p.parse_args()
 
     model = Harkn()
+    if args.ternary:
+        ternarize(model) # smae layers as in training
+    model.load_weights(args.weights)
     model.load_weights(args.weights)
     dtype = mx.float16 if args.fp16 else mx.float32
     model.update(tree_map(lambda w: w.astype(dtype), model.parameters()))
