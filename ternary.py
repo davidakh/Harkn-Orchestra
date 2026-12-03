@@ -24,7 +24,7 @@ class BitLinear(nn.Module): # a layer that thinks in ternary
     def from_linear(cls, linear: nn.Linear): # starts from trained weights
         out_dims, in_dims = linear.weight.shape
         layer = cls(in_dims, out_dims, bias="bias" in linear)
-        linear.weight = linear.weight # start with trained weights
+        layer.weight = linear.weight # start with trained weights
 
         if "bias" in linear:
             layer.bias = linear.bias
