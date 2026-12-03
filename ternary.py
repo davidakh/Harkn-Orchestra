@@ -57,3 +57,45 @@ def ternarize(model: nn.Module, keep=("out",)) -> int:
     model.update_modules(leaves) # put the new layers into the model
     return len(swapped) # returns the converted layers
 
+# Export
+
+def pack(codes): # shifts the tokens up one
+    q = (codes.reshape(-1) + 1).astype(mx.uint8) # -1, 0, +1 become 0, 1, 2
+    q = mx.pad(q, (0, (-q.size) % 4)) # 4 weights per byte, so pad to a multiple of 4
+    q = q.reshape(-1, 4)
+    return q[:, 0] | (q[:, 1] << 2) | (q[:, 2] << 4) | (q[:, 3] << 6) # 2 bits each
+
+def unpack(packed, shape): # shifts the tokens back down one
+    n = shape[0] * shape[1]
+    q = mx.stack([(packed >> s) & 3 for s in (0, 2, 4, 6)], axis=1).reshape(-1)[:n] # 4 weights out of each byte
+    return (q.astype(mx.int8) - 1).reshape(shape) # back to -1, 0, +1
+
+def export(model: nn.Module, path: str): # saves each packed layer
+    tensors = {}
+    for name, module in tree_flatten(model.leaf_modules(), is_leaf=nn.Module.is_module):
+        if isinstance(module, BitLinear):
+            codes, scale = ternary_codes(module.weight.astype(mx.float32))
+            tensors[f"{name}.weight_packed"] = pack(codes)
+            tensors[f"{name}.weight_scale"] = scale.astype(mx.float32).reshape(1)
+            tensors[f"{name}.weight_shape"] = mx.array(module.weight.shape, dtype=mx.int32)
+            if "bias" in module:
+                tensors[f"{name}.bias"] = module.bias.astype(mx.float16)
+        else:
+            for key, value in tree_flatten(module.parameters()):
+                tensors[f"{name}.{key}"] = value.astype(mx.float16) # everything else in float16
+    mx.save_safetensors(path, tensors)
+
+def load(model: nn.Module, path: str, dtype=mx.float32): # loads the normal Harkn model
+    saved = mx.load(path)
+    weights = []
+    for key, value in saved.items():
+        if key.endswith(".weight_packed"):
+            name = key[: -len(".weight_packed")]
+            shape = tuple(saved[f"{name}.weight_shape"].tolist())
+            w = unpack(value, shape).astype(dtype) * saved[f"{name}.weight_scale"].astype(dtype)
+            weights.append((f"{name}.weight", w))
+        elif not key.endswith((".weight_scale", ".weight_shape")):
+            weights.append((key, value.astype(dtype)))
+    model.load_weights(weights) # a normal model again: same answers, unpacked in memory
+    return model
+
