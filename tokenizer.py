@@ -1,5 +1,5 @@
 
-"""Electro Tokenizer: turns a clip of audio and its answer into tokens for input and back into tabs for output"""
+"""Harkn Tokenizer: turns a clip of audio and its answer into tokens for input and back into tabs for output"""
 
 from __future__ import annotations # backwards compatibility for earlier versions of Python
 

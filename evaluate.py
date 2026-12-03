@@ -1,4 +1,4 @@
-"""Electro Evaluate: test for the trained model."""
+"""Harkn Evaluate: test for the trained model."""
 
 import argparse # terminal options
 import csv # read the dataset
@@ -11,8 +11,8 @@ import mlx.core as mx # imports MLX
 from mlx.utils import tree_map # imports mlx utilities
 
 import tokenizer # imports tokenizer.py
-from dataset import ElectroDataset, BucketBatchSampler, bucket_for, collate # import dataset.py functions
-from model_mlx import MAX_TOKENS, Electro # import model_mlx.py
+from dataset import HarknDataset, BucketBatchSampler, bucket_for, collate # import dataset.py functions
+from model import MAX_TOKENS, Harkn # import model_mlx.py
 
 OPEN_STRINGS = {6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64} # standard tuning
 
@@ -54,7 +54,7 @@ def scores(hits: int, n_truth: int, n_guess: int) -> tuple[float, float, float]:
 # Run
 
 def main():
-    p = argparse.ArgumentParser(description="Evaluate a trained Electro Mini (MLX) model.")
+    p = argparse.ArgumentParser(description="Evaluate a trained Harkn Orchestra model.")
     p.add_argument("--data", required=True, help="prepared dataset folder (has manifest.csv)")
     p.add_argument("--weights", required=True, help="e.g. runs/mlx_v1/best.safetensors")
     p.add_argument("--split", default="test", help="test, val or train")
@@ -64,13 +64,13 @@ def main():
     p.add_argument("--fp16", action="store_true", help="run the model in float16 (faster)")
     args = p.parse_args()
 
-    model = Electro()
+    model = Harkn()
     model.load_weights(args.weights)
     dtype = mx.float16 if args.fp16 else mx.float32
     model.update(tree_map(lambda w: w.astype(dtype), model.parameters()))
     model.eval()
 
-    dataset = ElectroDataset(args.data, args.split)
+    dataset = HarknDataset(args.data, args.split)
     if args.limit:
         dataset.items = dataset.items[: args.limit]
     sampler = BucketBatchSampler(dataset, args.batch_tokens, seed=0)

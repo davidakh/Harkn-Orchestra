@@ -1,4 +1,4 @@
-"""Electro Traing: shows batches, measures mistakes, nudges params, repeats."""
+"""Harkn Traing: shows batches, measures mistakes, nudges params, repeats."""
 
 import argparse # terminal options
 import csv # read the dataset
@@ -14,8 +14,9 @@ import numpy as np
 from mlx.utils import tree_flatten, tree_map, tree_map_with_path
 
 import tokenizer # imports tokenizer.py
+from ternary import ternarize # swap Linear layers for BitLinear
 from dataset import make_loader # imports dataset.py
-from model_mlx import Electro # imports the model from model.py
+from model import Harkn # imports the model from model.py
 
 GB = 1024 ** 3 # one gigabyte in bytes
 
@@ -122,7 +123,7 @@ def load_checkpoint(run: Path, model, optimizer):
 # Training Loop
 
 def main():
-    p = argparse.ArgumentParser(description="Train Electro Mini with MLX.")
+    p = argparse.ArgumentParser(description="Train Harkn Orchestra with MLX.")
     p.add_argument("--data", required=True, help="prepared dataset folder (has manifest.csv)")
     p.add_argument("--run", required=True, help="folder for checkpoints and the log, e.g. runs/mlx_v1")
     p.add_argument("--epochs", type=int, default=20)
@@ -138,6 +139,8 @@ def main():
     p.add_argument("--fp16", action="store_true", help="mixed precision: float16 math, float32 master weights")
     p.add_argument("--memory-limit", type=float, default=20, help="GB; MLX aims to keep its memory under this")
     p.add_argument("--cache-limit", type=float, default=2, help="GB of spare memory MLX may keep for reuse")
+    p.add_argument("--init", default="", help="start from these weights, e.g. runs/mlx_v1/best.safetensors")
+    p.add_argument("--ternary", action="store_true", help="train with ternary weights (BitLinear)")
     p.add_argument("--checkpoint-layers", action="store_true",
                    help="recompute layers during backprop: less memory, about 30%% slower")
     args = p.parse_args()
@@ -161,7 +164,11 @@ def main():
 
     # Model
 
-    model = Electro(checkpoint=args.checkpoint_layers)
+    model = Harkn(checkpoint=args.checkpoint_layers)
+    if args.init:
+        model.load_weights(args.init) # start with trained model's float model
+    if args.ternary:
+        print(f"ternary layers: {ternarize(model)}") # swap after loading, so that BitLinear starts from trained weights
     master = model.parameters()
     optimizer = optim.AdamW(learning_rate=args.lr, betas=[0.9, 0.98], weight_decay=0.01)
     scaler = LossScaler(enabled=args.fp16)

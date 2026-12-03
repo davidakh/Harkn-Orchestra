@@ -1,4 +1,4 @@
-"""Electro Dataset: break up the dataset into batches for the model."""
+"""Harkn Dataset: break up the dataset into batches for the model."""
 
 import csv # read the dataset
 import json # read the dataset
@@ -19,7 +19,7 @@ FRAME_STEP = 64
 
 # Fetcher
 
-class ElectroDataset(Dataset): # fetches clip and token
+class HarknDataset(Dataset): # fetches clip and token
     def __init__(self, prepared_dir: str, split: str, augment: bool = False): # categorizes the clips into train, val, or test
         self.dir = Path(prepared_dir)
         with open(self.dir / "manifest.csv", newline="") as f: # opens manifest.csv
@@ -104,7 +104,7 @@ class BucketBatchSampler:
 
 def make_loader(prepared_dir: str, split: str, batch_tokens: int, workers: int = 2, limit: int = 0) -> DataLoader:
     is_train = split == "train" # training gets special
-    dataset = ElectroDataset(prepared_dir, split, augment=is_train and not limit) # random tone for training
+    dataset = HarknDataset(prepared_dir, split, augment=is_train and not limit) # random tone for training
     if limit:
         dataset.items = dataset.items[:limit]
     sampler = BucketBatchSampler(dataset, batch_tokens, seed=None if is_train else 0)
