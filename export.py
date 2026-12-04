@@ -6,7 +6,7 @@ import os # file sizes
 import mlx.core as mx # imports MLX
 
 import ternary # BitLinear, export and load
-from model_mlx import N_BINS, Harkn # the model
+from model import N_BINS, Harkn # the model
 
 def main():
     p = argparse.ArgumentParser(description="Pack a ternary Harkn Orchestra checkpoint.")
