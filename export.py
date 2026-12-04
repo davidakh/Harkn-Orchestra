@@ -6,7 +6,7 @@ import os # file sizes
 import mlx.core as mx # imports MLX
 
 import ternary # BitLinear, export and load
-from model_mlx import N_BINS, Electro # the model
+from model_mlx import N_BINS, Harkn # the model
 
 def main():
     p = argparse.ArgumentParser(description="Pack a ternary Harkn Orchestra checkpoint.")
@@ -15,7 +15,7 @@ def main():
     args = p.parse_args()
 
     # The trained ternary model
-    model = Electro()
+    model = Harkn()
     ternary.ternarize(model) # same layers as in training
     model.load_weights(args.weights)
     model.eval()
@@ -26,7 +26,7 @@ def main():
     print(f"{args.weights}: {before / 1e6:.1f} MB  ->  {args.out}: {after / 1e6:.1f} MB  ({before / after:.1f}x smaller)")
 
     # Check: load the small file into a plain model and compare answers on the same input
-    small = ternary.load(Electro(), args.out)
+    small = ternary.load(Harkn(), args.out)
     small.eval()
     spec = mx.random.normal((1, N_BINS, 300))
     frame_mask = mx.ones((1, 300), dtype=mx.bool_)
